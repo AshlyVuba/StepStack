@@ -202,3 +202,60 @@ test('Typing Foundation is a 10-stage offline game that gates the next track les
     else delete globalThis.navigator;
   }
 });
+
+test('selecting any of the 11 official languages updates UI, micro-concepts, and exercises immediately and works offline', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  let online = true;
+  globalThis.fetch = async (url) => {
+    const m = String(url).match(/packs\/([a-z]+)\.json$/);
+    if (m) {
+      if (!online) throw new TypeError('Failed to fetch');
+      const body = readFileSync(join(root, 'packs', `${m[1]}.json`), 'utf8');
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response('not found', { status: 404 });
+  };
+  try {
+    const env = await boot();
+    // 1. Switching on Welcome screen (before onboarding) updates hero/setup UI immediately and persists to IDB meta
+    env.$('language').value = 'zu';
+    env.$('language').dispatchEvent(new env.window.Event('change', { bubbles: true }));
+    await until(() => env.$('letsGoBtn').textContent.includes('Asihambe'), 'isiZulu welcome UI');
+    assert.equal(env.window.document.documentElement.lang, 'zu');
+
+    // 2. Complete onboarding -> dashboard renders in isiZulu
+    await createProfile(env);
+    assert.match(env.$('greeting').textContent, /Sawubona, Thandi/);
+    assert.match(env.$('recommendationTitle').textContent, /Ukulungela Umsebenzi/);
+
+    // 3. Open Financial Literacy exercise -> localized prompt, 15s micro-concept, and syntax-locked formula
+    env.window.document.querySelector('.pathway-card[data-path="finance"]').click();
+    await until(() => env.$('pathwayScreen').classList.contains('active'), 'finance pathway');
+    env.window.document.querySelectorAll('#pathLessonList .lesson-play')[0].click();
+    await until(() => env.$('workspaceScreen').classList.contains('active'), 'finance workspace');
+    assert.match(env.$('practiceTitle').textContent, /Isabelomali/);
+    assert.match(env.$('practiceConcept').textContent, /Umqondo we-15s/);
+    assert.match(env.$('practicePrompt').textContent, /=SUM\(B3:B7\)/);
+
+    // 4. Switch to Afrikaans while in workspace -> immediately re-renders exercise & micro-concept
+    env.$('language').value = 'af';
+    env.$('language').dispatchEvent(new env.window.Event('change', { bubbles: true }));
+    await until(() => /Huishoudelike/.test(env.$('practiceTitle').textContent), 'Afrikaans workspace');
+    assert.match(env.$('practiceConcept').textContent, /15s-konsep/);
+    assert.match(env.$('practicePrompt').textContent, /=SUM\(B3:B7\)/);
+    assert.equal(env.$('gradePractice').textContent, 'Toets antwoord');
+
+    // 5. Go completely offline and switch back to previously cached isiZulu pack -> loads from IndexedDB
+    online = false;
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { onLine: false } });
+    env.$('language').value = 'zu';
+    env.$('language').dispatchEvent(new env.window.Event('change', { bubbles: true }));
+    await until(() => /Isabelomali/.test(env.$('practiceTitle').textContent), 'offline isiZulu reload from IDB');
+    assert.equal(env.$('gradePractice').textContent, 'Hlola impendulo');
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalNavigator) Object.defineProperty(globalThis, 'navigator', originalNavigator);
+    else delete globalThis.navigator;
+  }
+});

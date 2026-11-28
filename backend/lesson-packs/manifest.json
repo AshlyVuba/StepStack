@@ -1,72 +1,72 @@
 {
-  "version": "v2.1.0",
+  "version": "v2.2.0",
   "generatedAt": "2026-11-28T00:00:00.000Z",
   "languages": {
     "en": {
       "name": "English",
       "file": "en.json",
       "lessonCount": 13,
-      "contentHash": "d40f9fa8aec16bd3"
+      "contentHash": "0c25f63eb8b3f6a5"
     },
     "zu": {
       "name": "isiZulu",
       "file": "zu.json",
       "lessonCount": 13,
-      "contentHash": "881085b33d395346"
+      "contentHash": "b65dd40a07f2700c"
     },
     "xh": {
       "name": "isiXhosa",
       "file": "xh.json",
       "lessonCount": 13,
-      "contentHash": "c23aa3b6ce610ba0"
+      "contentHash": "7681bcd57f0ddff7"
     },
     "af": {
       "name": "Afrikaans",
       "file": "af.json",
       "lessonCount": 13,
-      "contentHash": "a2c7f6c890ca442f"
+      "contentHash": "573e4b44a375ac15"
     },
     "nso": {
       "name": "Sepedi",
       "file": "nso.json",
       "lessonCount": 13,
-      "contentHash": "4787544fa7b1e3fa"
+      "contentHash": "e37d5b678ba3bea6"
     },
     "tn": {
       "name": "Setswana",
       "file": "tn.json",
       "lessonCount": 13,
-      "contentHash": "ca689a76b5a0348e"
+      "contentHash": "5023b02a1e87b442"
     },
     "st": {
       "name": "Sesotho",
       "file": "st.json",
       "lessonCount": 13,
-      "contentHash": "5c8b6bd56604a14c"
+      "contentHash": "81112ee06b11d185"
     },
     "ts": {
       "name": "Xitsonga",
       "file": "ts.json",
       "lessonCount": 13,
-      "contentHash": "d18d6377990d22e7"
+      "contentHash": "388ec8b738c68155"
     },
     "ss": {
       "name": "siSwati",
       "file": "ss.json",
       "lessonCount": 13,
-      "contentHash": "dbd8df2ff0827dad"
+      "contentHash": "784282f918822e45"
     },
     "ve": {
       "name": "Tshivenda",
       "file": "ve.json",
       "lessonCount": 13,
-      "contentHash": "4a3e960db4da52aa"
+      "contentHash": "e5f0fd4264397c49"
     },
     "nr": {
       "name": "isiNdebele",
       "file": "nr.json",
       "lessonCount": 13,
-      "contentHash": "381ae4989ddf21d1"
+      "contentHash": "a54174268817b312"
     }
   }
 }

@@ -7,10 +7,57 @@ export interface LocalizedLesson {
   id: string;
   pathway: string;
   title: string;
+  microConcept?: string;
   body: string;
   hint: string;
   syntaxLocked: boolean;
   translationStatus: string;
+}
+
+export interface LocalizedPathwayCopy {
+  title: string;
+  description: string;
+}
+
+export interface LocalizedUiStrings {
+  greeting: string;
+  logout: string;
+  heroEyebrow: string;
+  heroDesc: string;
+  setupTitle: string;
+  setupSub: string;
+  ownDevice: string;
+  sharedDevice: string;
+  letsGo: string;
+  footnote: string;
+  back: string;
+  aboutYou: string;
+  barriersTitle: string;
+  goalsTitle: string;
+  buildPath: string;
+  readyStep: string;
+  bestNextStep: string;
+  startPathway: string;
+  dailyStep: string;
+  continueLearning: string;
+  yourSelections: string;
+  recommendedActivity: string;
+  startBtn: string;
+  exploreMore: string;
+  viewAll: string;
+  achievements: string;
+  backToDashboard: string;
+  backToPathway: string;
+  startFirstLesson: string;
+  lessonPreview: string;
+  practiceEyebrow: string;
+  microConceptLabel: string;
+  yourAnswer: string;
+  checkAnswer: string;
+  checkTyping: string;
+  comingSoon: string;
+  offlineNote: string;
+  pathways: Record<string, LocalizedPathwayCopy>;
 }
 
 export interface LessonPack {
@@ -19,6 +66,7 @@ export interface LessonPack {
   languageName: string;
   generatedAt: string;
   contentHash: string;
+  ui?: LocalizedUiStrings;
   lessons: Record<string, LocalizedLesson>;
 }
 
@@ -53,7 +101,7 @@ export class LessonPackStore {
   private manifest: PackManifest | null = null;
   private packs = new Map<LangCode, LessonPack>();
   /** Map from normalised English source text -> { lessonId, field } for fast static lookup */
-  private englishIndex = new Map<string, { lessonId: string; field: "title" | "body" | "hint" }>();
+  private englishIndex = new Map<string, { lessonId: string; field: "title" | "body" | "hint" | "microConcept" }>();
 
   constructor(private dir: string = resolve(process.cwd(), "lesson-packs")) {
     this.reload();
@@ -78,8 +126,8 @@ export class LessonPackStore {
     const enPack = this.packs.get("en");
     if (enPack) {
       for (const [lessonId, lesson] of Object.entries(enPack.lessons)) {
-        for (const field of ["title", "body", "hint"] as const) {
-          const val = normKey(lesson[field]);
+        for (const field of ["title", "body", "hint", "microConcept"] as const) {
+          const val = lesson[field] ? normKey(lesson[field]!) : "";
           if (val) this.englishIndex.set(val, { lessonId, field });
         }
       }
@@ -123,14 +171,24 @@ export class LessonPackStore {
         errors.push(`Missing lesson pack for language: ${lang} (${LANGUAGES[lang]})`);
         continue;
       }
+      if (!pack.ui || !pack.ui.greeting || !pack.ui.checkAnswer) {
+        errors.push(`[${lang}] Missing localized UI strings`);
+      }
       for (const [id, master] of Object.entries(enPack.lessons)) {
         const entry = pack.lessons[id];
         if (!entry) {
           errors.push(`[${lang}] Missing lesson "${id}"`);
           continue;
         }
-        for (const field of ["title", "body", "hint"] as const) {
-          const check = verifySyntaxLock(master[field], entry[field]);
+        for (const field of ["title", "body", "hint", "microConcept"] as const) {
+          const src = master[field];
+          const dst = entry[field];
+          if (!src) continue;
+          if (!dst) {
+            errors.push(`[${lang}] Missing ${id}.${field}`);
+            continue;
+          }
+          const check = verifySyntaxLock(src, dst);
           if (!check.ok) {
             errors.push(`[${lang}] Syntax-lock failure in ${id}.${field}: missing ${check.missing.join(", ")}`);
           }

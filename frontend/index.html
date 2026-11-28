@@ -31,17 +31,16 @@
           <option value="nr">isiNdebele</option>
         </select>
       </label>
-      <button class="btn btn-dark" id="logout" type="button" hidden>Log out</button>
+      <button class="btn btn-dark" id="logout" type="button" data-i18n="logout" hidden>Log out</button>
     </header>
 
     <main>
-      <!-- SCREEN 1: Welcome + device choice -->
       <section id="welcomeScreen" class="screen active">
         <div class="hero">
           <div class="hero-copy">
-            <p class="eyebrow">A little progress, every day</p>
+            <p class="eyebrow" data-i18n="heroEyebrow">A little progress, every day</p>
             <h1>Small steps.<br><span>Big skills.</span></h1>
-            <p class="hero-description">Build your digital confidence, discover new skills and open doors to your future — one step at a time.</p>
+            <p class="hero-description" data-i18n="heroDesc">Build your digital confidence, discover new skills and open doors to your future — one step at a time.</p>
           </div>
           <div class="hero-art" aria-hidden="true">
             <div class="art-note">✦ Your next skill is waiting</div><div class="art-star">✳</div>
@@ -50,27 +49,26 @@
           </div>
         </div>
         <div class="panel welcome-panel">
-          <h2>Let's get you set up 👋</h2>
-          <p class="muted">Where will you be learning today?</p>
+          <h2 data-i18n="setupTitle">Let's get you set up 👋</h2>
+          <p class="muted" data-i18n="setupSub">Where will you be learning today?</p>
           <div class="choice-grid">
             <button class="choice selected" type="button" data-device="personal">
-              <span class="choice-icon">💻</span><strong>My own device</strong>
+              <span class="choice-icon">💻</span><strong data-i18n="ownDevice">My own device</strong>
               <small>Your progress can be saved so you can continue your journey anytime.</small>
             </button>
             <button class="choice" type="button" data-device="shared">
-              <span class="choice-icon">🏫</span><strong>A shared device</strong>
+              <span class="choice-icon">🏫</span><strong data-i18n="sharedDevice">A shared device</strong>
               <small>Learn safely on a school, library or borrowed computer.</small>
             </button>
           </div>
-          <div class="panel-actions"><button class="btn btn-primary" id="letsGoBtn" type="button">Let's go →</button></div>
-          <p class="footnote">Made for every learner, everywhere in South Africa 🇿🇦</p>
+          <div class="panel-actions"><button class="btn btn-primary" id="letsGoBtn" type="button" data-i18n="letsGo">Let's go →</button></div>
+          <p class="footnote" data-i18n="footnote">Made for every learner, everywhere in South Africa 🇿🇦</p>
         </div>
       </section>
 
-      <!-- SCREEN 2: Learner profile form -->
       <section id="profileScreen" class="screen">
         <div class="form-intro">
-          <button class="back-link" id="backToWelcome" type="button">← Back</button>
+          <button class="back-link" id="backToWelcome" type="button" data-i18n="back">← Back</button>
           <p class="eyebrow">STEP 1 OF 2 · YOUR STARTING POINT</p>
           <h1>Let's get to<br><span>know you.</span></h1>
           <p class="hero-description">A few details help us make your learning journey feel more personal and meet you where you are.</p>
@@ -78,7 +76,7 @@
 
         <form id="learnerForm" class="panel profile-form">
           <div class="form-section">
-            <h2>About you</h2>
+            <h2 data-i18n="aboutYou">About you</h2>
             <div class="form-grid">
               <div class="field">
                 <label for="firstName">Name</label>
@@ -115,7 +113,7 @@
 
           <div class="form-section barrier-section">
             <div class="section-heading">
-              <div><p class="eyebrow">HELP US HELP YOU</p><h2>The 4 barriers</h2></div>
+              <div><p class="eyebrow">HELP US HELP YOU</p><h2 data-i18n="barriersTitle">The 4 barriers</h2></div>
               <span class="multi-tag">Select all that apply</span>
             </div>
             <p class="muted barrier-intro">Which of these make learning digital skills difficult for you? There are no wrong answers.</p>
@@ -148,7 +146,7 @@
           </div>
           <div class="form-section">
             <div class="section-heading">
-              <div><p class="eyebrow">YOUR NEXT MOVE</p><h2>What would you like to achieve?</h2></div>
+              <div><p class="eyebrow">YOUR NEXT MOVE</p><h2 data-i18n="goalsTitle">What would you like to achieve?</h2></div>
               <span class="multi-tag">Select all that apply</span>
             </div>
             <div class="goal-grid">
@@ -161,15 +159,14 @@
           </div>
           <div class="form-footer">
             <p class="footnote">Your answers help us recommend a starting point. You can change them later.</p>
-            <button class="btn btn-primary" type="submit">Build my learning path →</button>
+            <button class="btn btn-primary" type="submit" data-i18n="buildPath">Build my learning path →</button>
           </div>
         </form>
       </section>
 
-      <!-- SCREEN 3: Dashboard -->
       <section id="dashboardScreen" class="screen">
         <div class="dashboard-header">
-          <div><p class="muted greeting" id="greeting">Welcome, learner 👋</p><h2>Ready for your next step?</h2></div>
+          <div><p class="muted greeting" id="greeting">Welcome, learner 👋</p><h2 data-i18n="readyStep">Ready for your next step?</h2></div>
           <div class="header-actions"><div class="xp-badge">⭐ <span id="headerXp">120 XP</span></div><div class="avatar">🌱</div></div>
         </div>
 
@@ -177,17 +174,17 @@
           <section class="recommendation-card" id="recommendationCard">
             <div class="recommendation-decoration"><span>✦</span><span>●</span></div>
             <div class="recommendation-copy">
-              <p class="eyebrow dark-eyebrow">YOUR BEST NEXT STEP</p>
+              <p class="eyebrow dark-eyebrow" data-i18n="bestNextStep">YOUR BEST NEXT STEP</p>
               <h3 id="recommendationTitle">Typing &amp; Computer Basics</h3>
               <p id="recommendationDescription">Build confidence through typing, mouse skills, computer basics and safe internet use.</p>
-              <button class="btn btn-dark" id="recommendedPathBtn" type="button" data-path="foundational">Start this pathway →</button>
+              <button class="btn btn-dark" id="recommendedPathBtn" type="button" data-path="foundational" data-i18n="startPathway">Start this pathway →</button>
             </div>
             <div class="recommendation-emoji" id="recommendationEmoji">⌨️</div>
           </section>
 
           <aside class="dashboard-side">
             <div class="daily-card">
-              <div><p class="eyebrow dark-eyebrow">YOUR DAILY STEP</p><h3>15 minutes<br>can change a lot.</h3><button class="btn btn-dark" id="dailyBtn">Continue learning →</button></div>
+              <div><p class="eyebrow dark-eyebrow" data-i18n="dailyStep">YOUR DAILY STEP</p><h3>15 minutes<br>can change a lot.</h3><button class="btn btn-dark" id="dailyBtn" data-i18n="continueLearning">Continue learning →</button></div>
               <div class="streak">🔥 3-day streak</div>
             </div>
             <div class="stats-grid">
@@ -199,7 +196,7 @@
 
         <section class="choice-summary" aria-labelledby="choiceSummaryTitle">
           <div class="section-heading">
-            <div><p class="eyebrow">YOUR SELECTIONS</p><h3 id="choiceSummaryTitle">Learning options based on your goals</h3></div>
+            <div><p class="eyebrow">YOUR SELECTIONS</p><h3 id="choiceSummaryTitle" data-i18n="yourSelections">Learning options based on your goals</h3></div>
             <span class="muted" id="choiceCount">0 goals selected</span>
           </div>
           <div id="goalCategories" class="goal-categories"></div>
@@ -211,16 +208,16 @@
         </section>
 
         <section class="activity-section">
-          <div class="section-heading"><h3>Today’s recommended activity</h3><span class="muted">5-minute practice</span></div>
+          <div class="section-heading"><h3 data-i18n="recommendedActivity">Today’s recommended activity</h3><span class="muted">5-minute practice</span></div>
           <div class="activity-card">
             <div class="activity-icon" id="activityIcon">⌨️</div>
-            <div class="activity-copy"><p class="eyebrow dark-eyebrow">PRACTISE BY DOING</p><h3 id="activityTitle">Try a typing warm-up</h3><p id="activityDescription">Build speed and confidence with a short hands-on activity.</p></div>
-            <button class="btn btn-dark" id="activityBtn" type="button">Start →</button>
+            <div class="activity-copy"><p class="eyebrow dark-eyebrow" data-i18n="practiceEyebrow">PRACTISE BY DOING</p><h3 id="activityTitle">Try a typing warm-up</h3><p id="activityDescription">Build speed and confidence with a short hands-on activity.</p></div>
+            <button class="btn btn-dark" id="activityBtn" type="button" data-i18n="startBtn">Start →</button>
           </div>
         </section>
 
         <section class="pathway-section">
-          <div class="section-heading"><div><p class="eyebrow">EXPLORE MORE</p><h3>Choose your next step</h3></div><button class="text-button" id="viewAllBtn">View all →</button></div>
+          <div class="section-heading"><div><p class="eyebrow">EXPLORE MORE</p><h3 data-i18n="exploreMore">Choose your next step</h3></div><button class="text-button" id="viewAllBtn" data-i18n="viewAll">View all →</button></div>
           <div class="pathway-grid">
             <button class="pathway-card pathway-foundational" type="button" data-path="foundational"><span>⌨️</span><div><strong>Typing &amp; Computer Basics</strong><small>Type, navigate and use a computer confidently</small></div><b>Explore →</b></button>
             <button class="pathway-card pathway-workplace" type="button" data-path="workplace"><span>💼</span><div><strong>Workplace Ready</strong><small>Skills for work and professional life</small></div><b>Explore →</b></button>
@@ -231,7 +228,7 @@
         </section>
 
         <section class="achievement-section">
-          <div class="section-heading"><h3>Achievements</h3><span class="muted">1 unlocked</span></div>
+          <div class="section-heading"><h3 data-i18n="achievements">Achievements</h3><span class="muted">1 unlocked</span></div>
           <div class="achievement-grid">
             <div class="achievement unlocked"><span>🌱</span><strong>First Step</strong><small>Profile complete</small></div>
             <div class="achievement"><span>🔥</span><strong>On a Roll</strong><small>3-day streak</small></div>
@@ -242,34 +239,34 @@
         <nav class="bottom-nav"><button class="nav-btn active" data-nav="home">⌂ Home</button><button class="nav-btn" data-nav="learn">▦ Learn</button><button class="nav-btn" data-nav="progress">♧ Progress</button><button class="nav-btn" data-nav="profile">☺ Profile</button></nav>
       </section>
 
-      <!-- Pathway detail -->
       <section id="pathwayScreen" class="screen">
-        <button class="btn btn-dark back-button" id="backFromPathway" type="button">← Back to dashboard</button>
+        <button class="btn btn-dark back-button" id="backFromPathway" type="button" data-i18n="backToDashboard">← Back to dashboard</button>
         <div class="detail-hero pathway-detail">
           <p class="eyebrow detail-eyebrow">YOUR LEARNING PATHWAY</p>
           <div class="detail-emoji" id="pathEmoji">⌨️</div>
           <h2 id="pathTitle">Typing &amp; Computer Basics</h2>
           <p id="pathDescription">Build your digital confidence from the ground up.</p>
-          <button class="btn btn-dark" id="startPathLesson" type="button">Start first lesson ▶</button>
+          <button class="btn btn-dark" id="startPathLesson" type="button" data-i18n="startFirstLesson">Start first lesson ▶</button>
         </div>
         <div class="progress-summary">
           <div><strong id="pathProgressValue">0%</strong><small>Pathway progress</small></div>
           <div class="progress"><span id="pathProgressBar" style="width:0%"></span></div>
         </div>
-        <div class="section-heading"><h3>Lesson preview</h3><span class="muted" id="lessonCount">7 lessons</span></div>
+        <div class="section-heading"><h3 data-i18n="lessonPreview">Lesson preview</h3><span class="muted" id="lessonCount">7 lessons</span></div>
         <div class="lesson-list" id="pathLessonList"></div>
       </section>
 
       <section id="workspaceScreen" class="screen">
-        <button class="btn btn-dark back-button" id="backToPathway" type="button">← Back to pathway</button>
+        <button class="btn btn-dark back-button" id="backToPathway" type="button" data-i18n="backToPathway">← Back to pathway</button>
         <div class="panel practice-panel">
-          <p class="eyebrow">PRACTISE BY DOING</p>
+          <p class="eyebrow" data-i18n="practiceEyebrow">PRACTISE BY DOING</p>
           <h2 id="practiceTitle"></h2>
+          <p id="practiceConcept" class="muted" hidden></p>
           <p id="practicePrompt" class="practice-prompt"></p>
           <p id="practiceHint" class="muted"></p>
-          <label for="practiceAnswer">Your answer</label>
+          <label for="practiceAnswer" data-i18n="yourAnswer">Your answer</label>
           <textarea id="practiceAnswer" rows="8" spellcheck="false"></textarea>
-          <button class="btn btn-primary" id="gradePractice" type="button">Check answer</button>
+          <button class="btn btn-primary" id="gradePractice" type="button" data-i18n="checkAnswer">Check answer</button>
           <p id="practiceFeedback" role="status"></p>
         </div>
       </section>
@@ -290,7 +287,7 @@
     </main>
   </div>
   <div class="toast" id="toast" role="status"></div>
-  <p class="status-note" id="net-status" role="status" hidden>You are offline. Saved practice can sync when you reconnect.</p>
+  <p class="status-note" id="net-status" role="status" data-i18n="offlineNote" hidden>You are offline. Saved practice can sync when you reconnect.</p>
   <p class="status-note" id="persist-warning" hidden>Progress will not persist after closing this page because browser storage is unavailable.</p>
   <p class="status-note" id="idle-warning" hidden>Your session will close soon due to inactivity.</p>
 </body>

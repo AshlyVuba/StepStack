@@ -1,4 +1,4 @@
-import { get as getDeviceMeta } from './idb.js';
+import { get as getDeviceMeta, put as putDeviceMeta } from './idb.js';
 import { initPwa } from './pwa.js';
 
 const $ = (id) => document.getElementById(id);
@@ -8,11 +8,16 @@ const DEFAULT_IDLE = { idleMs: 5 * 60 * 1000, warnMs: 30 * 1000, tickMs: 1000 };
 let options = DEFAULT_IDLE;
 let selectedDevice = 'personal';
 let learnerProfile = null;
+let activeLanguage = 'en';
+let activePack = null;
 let vault = null;
 let storage = null;
 let onboarding = null;
 let workspace = null;
+let grading = null;
 let idle = null;
+
+const loadGrading = async () => (grading ||= await import('./grading.js'));
 
 function showToast(message) {
   const toast = $('toast');
@@ -46,6 +51,7 @@ async function loadWorkspace() {
   if (!workspace) {
     workspace = await import('./workspace.js');
     workspace.bindWorkspace({ notify: showToast });
+    if (activePack) await workspace.applyLanguagePack(activePack);
   }
   return workspace;
 }
@@ -54,9 +60,59 @@ function setPersistenceNotice(persistent) {
   $('persist-warning').hidden = persistent;
 }
 
+function applyUiStrings(pack) {
+  const ui = pack?.ui;
+  if (!ui) return;
+  document.documentElement.lang = pack.language || activeLanguage;
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const val = ui[el.dataset.i18n];
+    if (typeof val === 'string') el.textContent = val;
+  });
+  if (ui.pathways) {
+    document.querySelectorAll('.pathway-card[data-path]').forEach((card) => {
+      const copy = ui.pathways[card.dataset.path];
+      if (!copy) return;
+      const title = card.querySelector('strong');
+      const desc = card.querySelector('small');
+      if (title) title.textContent = copy.title;
+      if (desc) desc.textContent = copy.description;
+    });
+  }
+}
+
+export async function applyLanguage(language, { persist = true } = {}) {
+  const code = language || 'en';
+  activeLanguage = code;
+  if ($('language')) $('language').value = code;
+  document.documentElement.lang = code;
+  if (persist) {
+    try { await putDeviceMeta('meta', 'language', code); } catch (e) { /* ignore storage unavailable */ }
+  }
+  try {
+    const { loadLessonPack } = await loadGrading();
+    const pack = await loadLessonPack(code);
+    if (pack) {
+      activePack = pack;
+      applyUiStrings(pack);
+    }
+    if (learnerProfile) {
+      learnerProfile.language = code;
+      if (persist) {
+        try { await (await loadStorage()).saveProfile(learnerProfile); } catch (e) { /* keep UI updated */ }
+      }
+      (await loadOnboarding()).renderDashboard(learnerProfile, (key) => workspace?.openPathway(key), activePack);
+    }
+    if (workspace && activePack) await workspace.applyLanguagePack(activePack);
+    return activePack;
+  } catch (error) {
+    showToast('Your language preference could not be loaded.');
+    return null;
+  }
+}
+
 async function configureQueue() {
   const queue = await import('./queue.js');
-  const { API_BASE } = await import('./config.js');
+  const { API_BASE } = await loadGrading();
   const pending = await queue.pending();
   const legacy = pending.filter((item) => item.type === 'stage-complete');
   for (const item of legacy) await queue.remove(item.id);
@@ -80,6 +136,7 @@ async function configureQueue() {
 async function showDashboard(profile) {
   learnerProfile = {
     ...profile,
+    language: profile.language || activeLanguage || 'en',
     barriers: Array.isArray(profile.barriers) ? profile.barriers : [],
     goals: Array.isArray(profile.goals) ? profile.goals : []
   };
@@ -87,7 +144,10 @@ async function showDashboard(profile) {
   const module = await loadOnboarding();
   const practice = await loadWorkspace();
   practice.setDefaultPath(learnerProfile.recommendation?.primary || 'foundational');
-  module.renderDashboard(learnerProfile, (key) => workspace.openPathway(key));
+  if (learnerProfile.language !== activeLanguage || !activePack) {
+    await applyLanguage(learnerProfile.language, { persist: false });
+  }
+  module.renderDashboard(learnerProfile, (key) => workspace.openPathway(key), activePack);
   $('logout').hidden = selectedDevice !== 'shared';
   showScreen('dashboardScreen');
   setPersistenceNotice(vault?.isPersistent() ?? typeof indexedDB !== 'undefined');
@@ -100,8 +160,7 @@ async function openProfile() {
   if (!openProfile.bound) {
     module.bindOnboarding({
       getDevice: () => selectedDevice,
-      onSubmit: submitProfile,
-      onLanguageChange: updateLanguage
+      onSubmit: submitProfile
     });
     openProfile.bound = true;
   }
@@ -124,25 +183,12 @@ async function submitProfile(profile, passcode) {
     }
     const profileStorage = await loadStorage();
     await profileStorage.saveProfile(profile);
+    try { await putDeviceMeta('meta', 'language', profile.language || activeLanguage); } catch (e) { /* ignore */ }
     await showDashboard(profile);
     showToast(`Your learning journey is ready, ${profile.firstName}.`);
   } catch (error) {
     console.error('Secure profile storage failed:', error);
     showToast('Secure profile storage could not be saved. Your information has not been submitted.');
-  }
-}
-
-async function updateLanguage(language) {
-  if (!learnerProfile) return;
-  learnerProfile.language = language;
-  try {
-    const profileStorage = await loadStorage();
-    await profileStorage.saveProfile(learnerProfile);
-    const module = await loadOnboarding();
-    module.renderDashboard(learnerProfile, (key) => workspace?.openPathway(key));
-    if (workspace) await workspace.translateCurrent(language);
-  } catch (error) {
-    showToast('Your language preference could not be saved.');
   }
 }
 
@@ -177,16 +223,10 @@ async function startIdleTimer() {
 function clearSensitiveUi() {
   learnerProfile = null;
   $('greeting').textContent = 'Welcome, learner';
-  $('recommendationTitle').textContent = '';
-  $('recommendationDescription').textContent = '';
-  $('recommendationEmoji').textContent = '';
-  $('goalCategories').replaceChildren();
-  $('rankedPathways').replaceChildren();
-  $('firstName').value = '';
-  $('surname').value = '';
-  $('age').value = '';
-  $('prototypeSharedPasscode').value = '';
-  $('learnerForm').querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = false; });
+  ['recommendationTitle', 'recommendationDescription', 'recommendationEmoji'].forEach((id) => { $(id).textContent = ''; });
+  ['goalCategories', 'rankedPathways'].forEach((id) => $(id).replaceChildren());
+  ['firstName', 'surname', 'age', 'prototypeSharedPasscode'].forEach((id) => { $(id).value = ''; });
+  $('learnerForm').querySelectorAll('input[type="checkbox"]').forEach((i) => { i.checked = false; });
   workspace?.clearWorkspace();
   onboarding?.clearProfileView?.();
 }
@@ -217,7 +257,7 @@ async function verifyPortfolioFromUrl() {
     return;
   }
   try {
-    const { verifyPortfolio } = await import('./grading.js');
+    const { verifyPortfolio } = await loadGrading();
     const result = await verifyPortfolio(token);
     showToast(result.verified ? `Verified portfolio: ${result.displayName || 'Verified learner'}` : 'Portfolio not found or no longer valid.');
   } catch (error) {
@@ -236,6 +276,9 @@ document.querySelectorAll('.choice').forEach((button) => {
   });
 });
 
+$('language')?.addEventListener('change', (event) => {
+  applyLanguage(event.currentTarget.value);
+});
 $('letsGoBtn').addEventListener('click', openProfile);
 $('backToWelcome').addEventListener('click', () => showScreen('welcomeScreen'));
 $('logout').addEventListener('click', () => lock('manual'));
@@ -282,6 +325,10 @@ export async function startApp(runtimeOptions = {}) {
     console.warn('StepStack could not remove old plaintext browser data:', error);
   }
   try {
+    const savedLang = await getDeviceMeta('meta', 'language');
+    if (typeof savedLang === 'string' && savedLang) {
+      await applyLanguage(savedLang, { persist: false });
+    }
     const meta = await getDeviceMeta('meta', 'device');
     if (!meta) {
       setPersistenceNotice(typeof indexedDB !== 'undefined');

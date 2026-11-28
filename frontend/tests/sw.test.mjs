@@ -37,7 +37,9 @@ function makeEnv() {
   vm.createContext(ctx);
   vm.runInContext(code, ctx);
   const shell = vm.runInContext('SHELL', ctx);
+  const packs = vm.runInContext('PACKS', ctx);
   shell.forEach((u) => files.set(abs(u), 'content of ' + u));
+  packs.forEach((u) => files.set(abs(u), readFileSync(new URL('../' + u.replace(/^\.\//, ''), import.meta.url), 'utf8')));
   files.set(abs('./'), '<html>shell</html>'); files.set(abs('./index.html'), '<html>shell</html>');
   const run = async (name, extra) => { let p; await handlers[name]({ waitUntil: (x) => { p = x; }, ...extra }); await p; };
   const request = async (url, init = {}) => {
@@ -49,7 +51,7 @@ function makeEnv() {
     });
     return out;
   };
-  return { stores, files, setOnline: (v) => { online = v; }, run, request, shell, handlers, fetchLog };
+  return { stores, files, setOnline: (v) => { online = v; }, run, request, shell, packs, handlers, fetchLog };
 }
 
 test('install pre-caches the whole app shell', async () => {
@@ -131,48 +133,45 @@ test('activate deletes old StepStack caches only and keeps shell + packs caches'
   await env.run('install');
   await env.run('activate');
   assert.ok(!env.stores.has('stepstack-shell-v1'));
+  assert.ok(!env.stores.has('stepstack-packs-v1'));
   assert.ok(env.stores.has('someone-elses-cache'));
   assert.ok(env.stores.has('stepstack-shell-v2'));
-  assert.ok(env.stores.has('stepstack-packs-v1'));
+  assert.ok(env.stores.has('stepstack-packs-v2'));
 });
 
-test('OFFLINE: pre-translated 11-language static lesson packs cache on demand and serve offline', async () => {
+test('OFFLINE: install precaches manifest + all 11 language packs so switching works with zero internet', async () => {
   const env = makeEnv();
   await env.run('install');
-  const zuPack = readFileSync(new URL('../packs/zu.json', import.meta.url), 'utf8');
-  const nsoPack = readFileSync(new URL('../packs/nso.json', import.meta.url), 'utf8');
-  const manifest = readFileSync(new URL('../packs/manifest.json', import.meta.url), 'utf8');
-  env.files.set(abs('./packs/zu.json'), zuPack);
-  env.files.set(abs('./packs/nso.json'), nsoPack);
-  env.files.set(abs('./packs/manifest.json'), manifest);
+  const packCache = env.stores.get('stepstack-packs-v2');
+  assert.equal(packCache.size, 12); // manifest.json + 11 official SA languages
+  assert.ok(packCache.has(abs('./packs/manifest.json')));
 
-  // Online fetch caches into stepstack-packs-v1
-  for (const path of ['./packs/manifest.json', './packs/zu.json', './packs/nso.json']) {
-    const res = await (await env.request(path));
-    assert.equal(res.status, 200, path);
-  }
-  assert.ok(env.stores.get('stepstack-packs-v1').has(abs('./packs/zu.json')));
-
-  // Go offline: static lesson packs still serve cleanly from cache with zero network calls
+  // Go offline immediately after install (without ever switching languages online first)
   env.setOnline(false);
-  const offlineZu = JSON.parse(await (await env.request('./packs/zu.json')).text());
-  const offlineNso = JSON.parse(await (await env.request('./packs/nso.json')).text());
-  assert.equal(offlineZu.language, 'zu');
-  assert.equal(offlineNso.language, 'nso');
-  assert.match(offlineZu.lessons.fin1.body, /=SUM\(B3:B7\)/);
-  assert.match(offlineNso.lessons.fin2.body, /=B2\*B3\*B4/);
+  const langs = ['en', 'zu', 'xh', 'af', 'nso', 'tn', 'st', 'ts', 'ss', 've', 'nr'];
+  for (const lang of langs) {
+    const res = await (await env.request(`./packs/${lang}.json`));
+    assert.equal(res.status, 200, lang);
+    const pack = JSON.parse(await res.text());
+    assert.equal(pack.language, lang);
+    assert.ok(pack.ui && pack.ui.greeting && pack.ui.checkAnswer, `${lang} ui strings`);
+    assert.ok(pack.lessons.fin1.microConcept, `${lang} microConcept`);
+    assert.match(pack.lessons.fin1.body, /=SUM\(B3:B7\)/);
+  }
 });
 
-test('all 11 compiled offline lesson packs preserve Excel formulas and Python syntax verbatim', () => {
+test('all 11 compiled offline lesson packs preserve Excel formulas, Python syntax, and SARS codes verbatim', () => {
   const langs = ['en', 'zu', 'xh', 'af', 'nso', 'tn', 'st', 'ts', 'ss', 've', 'nr'];
   for (const lang of langs) {
     const pack = JSON.parse(readFileSync(new URL(`../packs/${lang}.json`, import.meta.url), 'utf8'));
     assert.equal(pack.language, lang);
+    assert.ok(pack.ui?.greeting && pack.ui?.pathways?.finance?.title, `${lang} localized UI`);
     assert.equal(pack.lessons.w1.syntaxLocked, true);
     assert.match(pack.lessons.w1.body, /SUM/, `${lang} w1 SUM`);
     assert.match(pack.lessons.w1.body, /A1/, `${lang} w1 A1`);
     assert.match(pack.lessons.d2.hint, /for i in range\(\.\.\.\):/, `${lang} d2 python`);
     assert.match(pack.lessons.fin1.body, /=SUM\(B3:B7\)/, `${lang} fin1 formula`);
+    assert.match(pack.lessons.fin1.microConcept, /=SUM\(B3:B7\)/, `${lang} fin1 microConcept formula`);
     assert.match(pack.lessons.fin2.body, /=B2\*B3\*B4/, `${lang} fin2 formula`);
     assert.match(pack.lessons.fin4.body, /3601/, `${lang} fin4 IRP5 code`);
   }

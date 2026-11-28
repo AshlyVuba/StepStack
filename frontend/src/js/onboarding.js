@@ -21,32 +21,40 @@ export function recommend(p) {
   return { primary: ranked[0][0], ranked };
 }
 
-export function renderDashboard(p, onOpen) {
+const pathCopy = (key, pack) => ({ ...PATHWAYS[key], ...(pack?.ui?.pathways?.[key] || {}) });
+
+export function renderDashboard(p, onOpen, pack = null) {
   const rec = p.recommendation || recommend(p); p.recommendation = rec;
-  const primary = PATHWAYS[rec.primary] || PATHWAYS.foundational;
-  $('greeting').textContent = `${GREETINGS[p.language] || 'Welcome'}, ${p.firstName} 👋`;
+  const primary = pathCopy(rec.primary in PATHWAYS ? rec.primary : 'foundational', pack);
+  const greet = pack?.ui?.greeting || GREETINGS[p.language] || 'Welcome';
+  $('greeting').textContent = `${greet}, ${p.firstName} 👋`;
   $('recommendationTitle').textContent = primary.title;
   $('recommendationDescription').textContent = primary.description;
   $('recommendationEmoji').textContent = primary.emoji;
   $('recommendedPathBtn').dataset.path = rec.primary;
   $('choiceCount').textContent = `${p.goals.length} ${p.goals.length === 1 ? 'goal' : 'goals'} selected`;
 
+  const makeBtn = (cls, pathKey, text) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = cls; b.dataset.path = pathKey;
+    b.textContent = text;
+    b.addEventListener('click', () => onOpen(pathKey));
+    return b;
+  };
   const goals = $('goalCategories'); goals.replaceChildren();
   if (!p.goals.length) {
     const empty = document.createElement('p'); empty.className = 'muted'; empty.textContent = 'Explore all five pathways below.'; goals.append(empty);
   } else p.goals.forEach((g) => {
-    const path = PATHWAYS[g]; if (!path) return;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'goal-category'; b.dataset.path = g;
-    b.append(document.createTextNode(`${path.emoji} ${path.title}`));
-    b.addEventListener('click', () => onOpen(g)); goals.append(b);
+    if (!PATHWAYS[g]) return;
+    const path = pathCopy(g, pack);
+    goals.append(makeBtn('goal-category', g, `${path.emoji} ${path.title}`));
   });
 
   const ranked = $('rankedPathways'); ranked.replaceChildren();
   rec.ranked.forEach(([k, score], i) => {
-    const path = PATHWAYS[k]; if (!path) return;
-    const b = document.createElement('button'); b.type = 'button'; b.className = `ranked-pathway${i === 0 ? ' ranked-primary' : ''}`; b.dataset.path = k;
-    b.append(document.createTextNode(`${path.emoji} ${path.title} · ${score}`));
-    b.addEventListener('click', () => onOpen(k)); ranked.append(b);
+    if (!PATHWAYS[k]) return;
+    const path = pathCopy(k, pack);
+    ranked.append(makeBtn(`ranked-pathway${i === 0 ? ' ranked-primary' : ''}`, k, `${path.emoji} ${path.title} · ${score}`));
   });
   $('headerXp').textContent = $('pointsValue').textContent = `${p.xp || 0} XP`;
   $('lessonsValue').textContent = `${p.completedLessons || 0} ${p.completedLessons === 1 ? 'lesson' : 'lessons'}`;
@@ -55,7 +63,7 @@ export function renderDashboard(p, onOpen) {
   $('activityIcon').textContent = icon; $('activityTitle').textContent = title; $('activityDescription').textContent = desc;
 }
 
-export function bindOnboarding({ onSubmit, onLanguageChange, getDevice }) {
+export function bindOnboarding({ onSubmit, getDevice }) {
   $('learnerForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const d = new window.FormData(e.currentTarget);
@@ -68,7 +76,6 @@ export function bindOnboarding({ onSubmit, onLanguageChange, getDevice }) {
     profile.recommendation = recommend(profile);
     await onSubmit(profile, $('prototypeSharedPasscode').value);
   });
-  $('language').addEventListener('change', (e) => onLanguageChange(e.currentTarget.value));
 }
 
 export function clearProfileView() {

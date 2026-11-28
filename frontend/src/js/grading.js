@@ -148,16 +148,6 @@ export function scoreTyping(target, typed, durationMs, minWpm, minAccuracy) {
   };
 }
 
-function offlineTypingResult(mapping, typed, durationMs) {
-  return scoreTyping(
-    mapping.target || mapping.text,
-    typed,
-    durationMs,
-    mapping.minWpm || 20,
-    mapping.minAccuracy || 95
-  );
-}
-
 export async function gradeExercise(kind, frontendId, answer, durationMs = 0, exercise = null) {
   const mapping = frontendToBackendExercise(kind, frontendId);
   if (!mapping) {
@@ -174,22 +164,21 @@ export async function gradeExercise(kind, frontendId, answer, durationMs = 0, ex
     if (kind === 'form') {
       return { ...gradeForm(FORM_RULES[frontendId] || exercise || {}, answer), source: 'offline', pending: true };
     }
-    const typing = kind === 'typing'
-      ? offlineTypingResult({ ...mapping, ...exercise }, answer, durationMs)
+    const t = kind === 'typing'
+      ? scoreTyping(mapping.target || exercise?.text, answer, durationMs, exercise?.minWpm || mapping.minWpm || 20, exercise?.minAccuracy || mapping.minAccuracy || 95)
       : kind === 'excel'
         ? Object.entries(EXCEL_OFFLINE[frontendId] || EXCEL_OFFLINE.w1).every(([cell, pattern]) =>
             new RegExp(pattern, 'i').test(normalise(typeof answer === 'object' && answer ? answer[cell] || '' : answer)))
         : /def\s+sum_even\s*\(\s*numbers\s*\)\s*:/i.test(answer) && /%|mod/i.test(answer);
+    const isObj = typeof t === 'object';
     return {
-      passed: typeof typing === 'object' ? typing.passed : typing,
+      passed: isObj ? t.passed : t,
       source: 'offline',
       pending: true,
-      ...(typeof typing === 'object' ? { wpm: typing.wpm, accuracy: typing.accuracy } : {}),
-      feedback: typeof typing === 'object'
-        ? `${typing.feedback} ${typing.passed ? 'Saved for server verification when online.' : 'Saved; try again to meet the targets.'}`
-        : typing
-          ? 'Saved for server verification when you are back online.'
-          : 'Saved. Connect to the internet to verify your answer.'
+      ...(isObj ? { wpm: t.wpm, accuracy: t.accuracy } : {}),
+      feedback: isObj
+        ? `${t.feedback} ${t.passed ? 'Saved for server verification when online.' : 'Saved; try again to meet the targets.'}`
+        : t ? 'Saved for server verification when you are back online.' : 'Saved. Connect to the internet to verify your answer.'
     };
   }
 }
@@ -199,7 +188,7 @@ export async function loadLessonPack(lang) {
   try {
     if (typeof indexedDB !== 'undefined') {
       const stored = await idbGet('packs', lang);
-      if (stored?.lessons) return stored;
+      if (stored?.lessons && stored?.ui) return stored;
     }
   } catch (error) { /* fall through to static pack fetch */ }
   for (const url of [`./packs/${lang}.json`, packEndpoint(lang)]) {
