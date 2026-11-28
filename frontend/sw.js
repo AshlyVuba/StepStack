@@ -21,7 +21,7 @@ const SHELL = [
   './dist/js/chunks/queue-TAPL6EWD.js',
   './dist/js/chunks/storage-NMSMZZOY.js',
   './dist/js/chunks/vault-TGLAVJYA.js',
-  './dist/js/chunks/workspace-FQJAWD3F.js',
+  './dist/js/chunks/workspace-FAF2UK5M.js',
   './dist/js/main.js',
   './manifest.webmanifest',
   './icons/icon-192.png',

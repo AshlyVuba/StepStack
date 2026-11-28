@@ -149,10 +149,11 @@ async function showDashboard(profile) {
   }
   module.renderDashboard(learnerProfile, (key) => workspace.openPathway(key), activePack);
   $('logout').hidden = selectedDevice !== 'shared';
+  if (selectedDevice === 'shared') await startIdleTimer();
+  if (!learnerProfile) return;
   showScreen('dashboardScreen');
   setPersistenceNotice(vault?.isPersistent() ?? typeof indexedDB !== 'undefined');
   await configureQueue();
-  if (selectedDevice === 'shared') await startIdleTimer();
 }
 
 async function openProfile() {
@@ -206,8 +207,9 @@ async function showStoredProfile() {
 }
 
 async function startIdleTimer() {
-  if (idle) return;
+  if (idle || !learnerProfile) return;
   const { createIdleTimer } = await import('./idle.js');
+  if (idle || !learnerProfile) return;
   idle = createIdleTimer({
     timeoutMs: options.idleMs,
     warnMs: options.warnMs,
@@ -241,6 +243,7 @@ function showUnlock(message = 'Enter your passcode to continue.') {
 }
 
 async function lock(reason) {
+  learnerProfile = null;
   if (idle) { idle.stop(); idle = null; }
   if (workspace) await workspace.clearWorkspace();
   const secureStore = await loadVault();

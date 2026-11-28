@@ -255,7 +255,7 @@ async function gradeCurrentAnswer() {
       const storage = await import('./storage.js');
       await storage.saveProgress(savedProgress);
       syncStageOptions();
-      if (attempt.passed && stageNumber < TYPING_STAGES.length) typingStageSelect.value = String(stageNumber + 1);
+      typingStageSelect.value = String(attempt.passed && stageNumber < TYPING_STAGES.length ? stageNumber + 1 : stageNumber);
       renderTypingStage();
       $('practiceFeedback').textContent = attempt.passed
         ? `Stage ${stageNumber} passed: ${attempt.wpm} WPM, ${attempt.accuracy}% accuracy.${attempt.pending ? ' Saved to sync when online.' : ''}`
